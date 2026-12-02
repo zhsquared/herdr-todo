@@ -1,0 +1,213 @@
+{
+  "name": "todo-app",
+  "displayName": "Todo (folder lists)",
+  "description": "Every folder has a TODO.md; every list rolls up everything below it. Reads and writes Obsidian Tasks lines.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "todoApp",
+          "title": "Todo",
+          "icon": "media/checklist.svg"
+        }
+      ]
+    },
+    "views": {
+      "todoApp": [
+        {
+          "id": "todoApp.tasks",
+          "name": "Tasks",
+          "contextualTitle": "Todo"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "todoApp.tasks",
+        "contents": "No tasks yet.\n\nAdd a line like \"- [ ] Something\" to a file named TODO.md in any folder and it shows up here.\n\n[Refresh](command:todoApp.refresh)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "todoApp.refresh",
+        "title": "Refresh",
+        "category": "Todo",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "todoApp.showList",
+        "title": "Show as Sorted List",
+        "category": "Todo",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "todoApp.showTree",
+        "title": "Show as Folder Tree",
+        "category": "Todo",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "todoApp.hideCompleted",
+        "title": "Hide Completed",
+        "category": "Todo",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "todoApp.showCompleted",
+        "title": "Show Completed",
+        "category": "Todo",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "todoApp.showFolder",
+        "title": "Show Tasks for This Folder",
+        "category": "Todo",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "todoApp.clearScope",
+        "title": "Show All Folders",
+        "category": "Todo",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "todoApp.openTask",
+        "title": "Open in TODO.md",
+        "category": "Todo"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "todoApp.showList",
+          "when": "view == todoApp.tasks && todoApp.mode != list",
+          "group": "navigation@1"
+        },
+        {
+          "command": "todoApp.showTree",
+          "when": "view == todoApp.tasks && todoApp.mode == list",
+          "group": "navigation@1"
+        },
+        {
+          "command": "todoApp.hideCompleted",
+          "when": "view == todoApp.tasks && todoApp.showCompleted",
+          "group": "navigation@2"
+        },
+        {
+          "command": "todoApp.showCompleted",
+          "when": "view == todoApp.tasks && !todoApp.showCompleted",
+          "group": "navigation@2"
+        },
+        {
+          "command": "todoApp.clearScope",
+          "when": "view == todoApp.tasks && todoApp.scoped",
+          "group": "navigation@3"
+        },
+        {
+          "command": "todoApp.refresh",
+          "when": "view == todoApp.tasks",
+          "group": "navigation@4"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "todoApp.showFolder",
+          "when": "view == todoApp.tasks && viewItem == folder",
+          "group": "inline"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "todoApp.showFolder",
+          "when": "explorerResourceIsFolder",
+          "group": "7_todo"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "todoApp.openTask",
+          "when": "false"
+        },
+        {
+          "command": "todoApp.showFolder",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Todo",
+      "properties": {
+        "todoApp.fileName": {
+          "type": "string",
+          "default": "TODO.md",
+          "description": "Name of the to-do file in each folder."
+        },
+        "todoApp.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/build/**",
+            "**/.obsidian/**",
+            "**/.trash/**"
+          ],
+          "description": "Glob patterns, relative to the workspace, for folders that are never scanned."
+        },
+        "todoApp.skipGitRepos": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Skip folders that are their own git repository (contain a `.git`)."
+        },
+        "todoApp.completedDays": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "markdownDescription": "When completed tasks are shown, only show those finished in the last N days. `0` shows all of them."
+        },
+        "todoApp.hideEmptyFolders": {
+          "type": "boolean",
+          "default": true,
+          "description": "Hide folders with nothing to show anywhere below them."
+        },
+        "todoApp.setDoneDate": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Add `[completion:: YYYY-MM-DD]` when a task is checked off."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p .",
+    "test": "node esbuild.mjs --tests && node --test \"out/test/*.test.js\"",
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "package": "npm run typecheck && npm test && vsce package --allow-missing-repository --skip-license --no-rewrite-relative-links",
+    "install-local": "npm run package && node scripts/install.mjs",
+    "uninstall-local": "node scripts/install.mjs --uninstall"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.4",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
