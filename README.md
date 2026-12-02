@@ -21,7 +21,7 @@ Every procedure is given two ways: **terminal commands**, which work anywhere, a
 ## Quick start (terminal)
 
 ```bash
-cd "004.Blueprint/Vault/Todo Application/extension"
+cd "004.Blueprint/Vault/Todo Application/extension.repo"
 npm install              # once: downloads the build tools into node_modules/
 npm test                 # unit tests; no VS Code needed
 npm run install-local    # typecheck, test, package, and install into VS Code
