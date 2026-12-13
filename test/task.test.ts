@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ParsedLine, parseFile, parseLine, withField, withStatus } from '../src/core/task';
+import { ParsedLine, findLine, parseFile, parseLine, textWithDone, withDone, withField, withStatus } from '../src/core/task';
 
 function p(raw: string): ParsedLine {
   const parsed = parseLine(raw);
@@ -111,4 +111,36 @@ test('parseFile skips fenced blocks and records where each task is', () => {
   assert.deepEqual(tasks.map(t => [t.text, t.line, t.folder]), [['one', 1, 'a/b'], ['two', 5, 'a/b']]);
   assert.equal(parseFile('- [ ] x', 'TODO.md')[0].folder, '');
   assert.equal(parseFile('- [ ] x\r\n- [ ] y\r\n', 'TODO.md')[1].raw, '- [ ] y');
+});
+
+test('withDone checks a task off with its completion date', () => {
+  assert.equal(withDone('- [ ] a [due:: 2026-10-01]', true, '2026-12-12'), '- [x] a [due:: 2026-10-01] [completion:: 2026-12-12]');
+  assert.equal(withDone('- [/] a', true), '- [x] a');
+});
+
+test('withDone reopens a task without its completion or cancelled date', () => {
+  assert.equal(withDone('- [x] a #t [completion:: 2026-12-01]', false), '- [ ] a #t');
+  assert.equal(withDone('- [-] a [cancelled:: 2026-12-01]', false), '- [ ] a');
+});
+
+test('withDone leaves a line that is not a task alone', () => {
+  assert.equal(withDone('Just a note', true, '2026-12-12'), 'Just a note');
+});
+
+test('findLine finds a line where it was, where it moved, and nowhere when gone or doubled', () => {
+  const lines = ['# Head', '- [ ] a', '- [ ] b'];
+  assert.equal(findLine(lines, 1, '- [ ] a'), 1);
+  assert.equal(findLine(['# Head', 'new', '- [ ] a'], 1, '- [ ] a'), 2);
+  assert.equal(findLine(lines, 1, '- [ ] c'), undefined);
+  assert.equal(findLine(['- [ ] a', 'x', '- [ ] a'], 1, '- [ ] a'), undefined);
+});
+
+test('textWithDone edits only the task line and keeps CRLF endings', () => {
+  const text = '# Head\r\n- [ ] t\r\n- [ ] u\r\n';
+  assert.equal(textWithDone(text, { line: 1, raw: '- [ ] t' }, true, '2026-12-12'), '# Head\r\n- [x] t [completion:: 2026-12-12]\r\n- [ ] u\r\n');
+});
+
+test('textWithDone follows a moved line and refuses a missing one', () => {
+  assert.equal(textWithDone('new\n- [x] t [completion:: 2026-12-01]', { line: 0, raw: '- [x] t [completion:: 2026-12-01]' }, false), 'new\n- [ ] t');
+  assert.equal(textWithDone('- [ ] other', { line: 0, raw: '- [ ] t' }, true), undefined);
 });

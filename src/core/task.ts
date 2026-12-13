@@ -194,3 +194,38 @@ export function withField(raw: string, parsed: ParsedLine, key: FieldKey, value?
   const at = link ? link.index : trimmed.length;
   return trimmed.slice(0, at) + ' ' + text + trimmed.slice(at) + raw.slice(trimmed.length);
 }
+
+/** Checks a task line off, with its completion date when given, or reopens it without completion or cancelled dates. */
+export function withDone(raw: string, done: boolean, completion?: string): string {
+  const parsed = parseLine(raw);
+  if (!parsed) return raw;
+  let next = withStatus(raw, parsed, done ? 'x' : ' ');
+  next = withField(next, parseLine(next)!, 'completion', done ? completion : undefined);
+  if (!done) next = withField(next, parseLine(next)!, 'cancelled', undefined);
+  return next;
+}
+
+/**
+ * Where a line still reads `expected`: at `line` if it hasn't moved, else at its one copy elsewhere.
+ * Undefined when it's gone or appears more than once, so an edit never lands on another task.
+ */
+export function findLine(lines: readonly string[], line: number, expected: string): number | undefined {
+  if (lines[line] === expected) return line;
+  let found: number | undefined;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i] !== expected) continue;
+    if (found !== undefined) return undefined;
+    found = i;
+  }
+  return found;
+}
+
+/** A file's text with one task checked off or reopened, keeping line endings; undefined when findLine can't place it. */
+export function textWithDone(text: string, task: Pick<Task, 'line' | 'raw'>, done: boolean, completion?: string): string | undefined {
+  // Lines compare without a \r, as parseFile reads them, and keep it when written back.
+  const lines = text.split('\n');
+  const at = findLine(lines.map(line => line.replace(/\r$/, '')), task.line, task.raw);
+  if (at === undefined) return undefined;
+  lines[at] = withDone(task.raw, done, completion) + (lines[at].endsWith('\r') ? '\r' : '');
+  return lines.join('\n');
+}
