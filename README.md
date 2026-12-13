@@ -1,6 +1,6 @@
 # Todo (folder lists)
 
-*A VS Code extension. Any folder can have a `TODO.md`. The **Todo** sidebar shows each folder's tasks together with everything below it, and checking a box edits the one real line in that folder's file. Task lines use the Obsidian Tasks Dataview format, so Obsidian reads the same files.*
+*A VS Code extension, and a mod for the Herdr app ([herdr.md](docs/herdr.md)). Any folder can have a `TODO.md`. The **Todo** sidebar shows each folder's tasks together with everything below it, and checking a box edits the one real line in that folder's file. Task lines use the Obsidian Tasks Dataview format, so Obsidian reads the same files.*
 
 The criteria, design and build plan are one folder up, in [Todo Application.md](../Todo%20Application.md).
 
@@ -14,6 +14,7 @@ Each doc covers one topic. Start with whichever matches what you're doing.
 | [vscode-extensions.md](docs/vscode-extensions.md) | understand what a VS Code extension is, using this one as the example |
 | [architecture.md](docs/architecture.md) | see how this extension's code fits together, and what happens when you click |
 | [develop.md](docs/develop.md) | run, test and debug it while changing the code |
+| [herdr.md](docs/herdr.md) | install and use the Tasks panel in the Herdr app |
 | [install.md](docs/install.md) | build it, install it permanently, update or uninstall it, use it on other machines |
 
 Every procedure is given two ways: **terminal commands**, which work anywhere, and **keyboard/UI steps**. Shortcuts are written for macOS; on Windows and Linux, use Ctrl for ⌘.
@@ -36,21 +37,25 @@ Then reload any VS Code window that's already open: ⇧⌘P → **Developer: Rel
 | `package.json` | The manifest: name, version, what the extension adds to VS Code, npm scripts | ✅ | ✅ |
 | `package-lock.json` | Exact versions of the build tools | ✅ | ✅ |
 | `src/` | The TypeScript source ([architecture.md](docs/architecture.md)) | ✅ | ✅ |
+| `herdr/` | The Herdr mod: `main.js` (the panel), `tasks.svg` (its button), `mod.json`, and `core.ts`, which bundles `src/core/` ([herdr.md](docs/herdr.md)) | ✅ | ✅ |
 | `test/` | Unit tests, sample task lines, and a small sample vault | ✅ | ✅ |
 | `docs/` | These docs | ✅ | ✅ |
 | `media/` | The sidebar icon | ✅ | ✅ |
 | `scripts/install.mjs` | Finds VS Code's `code` command and installs or uninstalls the `.vsix` | ✅ | ✅ |
-| `esbuild.mjs` | Bundles `src/` into `dist/extension.js`, and the tests into `out/` | ✅ | ✅ |
+| `scripts/install-herdr.mjs` | Installs the Herdr mod and its Tasks button | ✅ | ✅ |
+| `esbuild.mjs` | Bundles `src/` into `dist/extension.js`, the tests into `out/`, and the core into `herdr/core.js` | ✅ | ✅ |
 | `tsconfig.json` | TypeScript settings, used for type checking only | ✅ | ✅ |
 | `.vscode/` | F5 launch configurations and the build/test tasks | ✅ | ✅ |
 | `.vscodeignore` | Files left out of the `.vsix` | ✅ | ✅ |
 | `node_modules/` | Build tools, from `npm install` | ❌ | ❌ |
 | `dist/` | The built extension | ❌ | ❌ |
 | `out/` | The built tests | ❌ | ❌ |
+| `herdr/core.js` | The core bundled for the Herdr mod | ❌ | ❌ |
 | `todo-app-<version>.vsix` | The installable package | ❌ | ✅ (so other machines can install it) |
 
 ## Status
 
 - **0.1.0:** the folder rollup sidebar (tree and list modes), and checking tasks off or reopening them from the sidebar.
-- The git repo is local only: no commits, no remote yet.
+- **Herdr mod:** the Tasks panel, read only ([herdr.md](docs/herdr.md)).
+- The repo is on GitHub: [zhsquared/todo-app](https://github.com/zhsquared/todo-app) (private).
 - **Next** (phase 2 in the design doc): add a task here, edit fields, move a task to a subfolder, delete.
