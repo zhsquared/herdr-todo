@@ -56,6 +56,6 @@ Then reload any VS Code window that's already open: ⇧⌘P → **Developer: Rel
 ## Status
 
 - **0.1.0:** the folder rollup sidebar (tree and list modes), and checking tasks off or reopening them from the sidebar.
-- **Herdr mod:** the Tasks panel, read only ([herdr.md](docs/herdr.md)).
+- **Herdr mod:** the Tasks panel, which also checks tasks off and reopens them ([herdr.md](docs/herdr.md)).
 - The repo is on GitHub: [zhsquared/todo-app](https://github.com/zhsquared/todo-app) (private).
 - **Next** (phase 2 in the design doc): add a task here, edit fields, move a task to a subfolder, delete.

@@ -2,8 +2,8 @@
 // for the focused folder or for all of the root.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, readTextFile, theme, props, layout, window, checking, spaces, panes, focused, run } from "herdr";
-import { allTasks, buildTree, compareTasks, countTasks, isFolderVisible, isOpen, isTaskVisible, parseFile, shortDate, todayISO } from "./core.js";
+import { exec, readTextFile, writeTextFile, theme, props, layout, window, checking, spaces, panes, focused, run } from "herdr";
+import { allTasks, buildTree, compareTasks, countTasks, isFolderVisible, isOpen, isTaskVisible, parseFile, shortDate, textWithDone, todayISO } from "./core.js";
 
 // Folder names skipped anywhere under the root, as find -name patterns; props.skip adds more.
 const SKIP = ["node_modules", "build", ".obsidian", ".trash", "*.repo"];
@@ -161,8 +161,34 @@ export default class Tasks extends View {
       this.files.set(file, { stamp, tasks: text === null ? [] : parseFile(text, file) });
       changed = true;
     }
-    if (changed) this.tree = buildTree([...this.files].map(([file, f]) => [file, f.tasks]));
+    if (changed) this.rebuild();
     return changed;
+  }
+
+  rebuild() {
+    this.tree = buildTree([...this.files].map(([file, f]) => [file, f.tasks]));
+  }
+
+  // Checks the task off with today's date, or reopens it, in its file. The line must still be there once,
+  // and writeTextFile refuses if the file changes between this read and the write.
+  setDone(task, done, cx) {
+    const file = `${this.root()}/${task.file}`;
+    cx.spawn(async cx => {
+      try {
+        const text = await readTextFile(file);
+        if (text === null) throw new Error("its file is gone");
+        const next = textWithDone(text, task, done, todayISO());
+        if (next === undefined) throw new Error("its line changed in the file");
+        await writeTextFile(file, next, text);
+        // No stamp, so the next check reads the file again with its new change time.
+        this.files.set(task.file, { stamp: null, tasks: parseFile(next, task.file) });
+        this.rebuild();
+        this.notice = null;
+      } catch (e) {
+        this.notice = `Not saved: ${e?.message ?? e}`;
+      }
+      cx.notify();
+    });
   }
 
   button(id, label, onClick, t, on = false) {
@@ -176,10 +202,11 @@ export default class Tasks extends View {
     const due = !task.due ? "" : late ? `overdue · ${shortDate(task.due, today)}` : now ? "today" : shortDate(task.due, today);
     const meta = [where, task.priority === "normal" ? "" : task.priority, due,
       task.status === "DONE" && task.completion ? `done ${shortDate(task.completion, today)}` : ""].filter(Boolean).join(" · ");
-    return h_flex().id(`task-${task.file}:${task.line}`).flex_none().pl(8 + depth * 18).pr(8).py(4).gap(7).items_start().rounded(7)
-      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => this.openTask(task, cx))
-      .child(div().w(12).flex_none().text_color(open ? t.muted : t.dim).child(GLYPH[task.status]))
-      .child(v_flex().flex_1().min_w(0)
+    const id = `${task.file}:${task.line}`;
+    return h_flex().id(`task-${id}`).flex_none().pl(8 + depth * 18).pr(8).py(4).gap(7).items_start().rounded(7).hover(s => s.bg(t.hover))
+      .child(div().id(`check-${id}`).w(14).flex_none().cursor_pointer().text_color(open ? t.muted : t.dim).hover(s => s.text_color(t.foreground))
+        .on_click((_e, cx) => this.setDone(task, open, cx)).child(GLYPH[task.status]))
+      .child(v_flex().id(`open-${id}`).flex_1().min_w(0).cursor_pointer().on_click((_e, cx) => this.openTask(task, cx))
         .child(div().text_color(open ? t.foreground : t.dim).child(plain(task.text)))
         .when(Boolean(meta), el => el.child(div().text_size(11.5).text_color(late ? t.ansi1 : now ? t.ansi3 : t.dim).child(meta))));
   }
@@ -237,6 +264,8 @@ export default class Tasks extends View {
           this.view = this.view === "list" ? "tree" : "list"; save("view", this.view); cx.notify();
         }, t))
         .child(this.button("todo-refresh", "↻", (_e, cx) => { if (!this.busy) this.scan(cx); }, t)))
+      .when(Boolean(this.notice), el => el.child(div().id("todo-notice").px(14).pb(4).text_size(12).text_color(t.ansi1).cursor_pointer()
+        .on_click((_e, cx) => { this.notice = null; cx.notify(); }).child(this.notice)))
       .child(v_flex().id("todo-rows").flex_1().min_h(0).overflow_y_scrollbar().p(6).children(rows)
         .when(!rows.length, el => el.child(div().p(8).text_size(12).text_color(t.dim).child(empty))));
   }

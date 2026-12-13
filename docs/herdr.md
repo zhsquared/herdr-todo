@@ -55,7 +55,9 @@ The header names the folder shown, its open tasks, and in red how many are overd
 
 **A task's row:** its status (○ to do, ◐ in progress, ✓ done, ✕ cancelled) and its text, with Markdown links shown as their text. Under it: the folder (in the list), the priority, the due date (red when overdue, yellow when due today) and the done date. The order is the extension's ([usage.md](usage.md), "The sidebar").
 
-**Clicking a row** opens its `TODO.md` in a herdr-md viewer beside the focused pane, with the task's line marked. Another task in a file already open from the panel focuses that viewer.
+**Clicking a task's mark** (○ ◐ ✓ ✕) checks it off with today's completion date, or reopens a done or cancelled task, as the extension's checkbox does. Only that line changes, and only if it still reads as the panel shows it: a line that moved is found again by its text, and one that changed or appears twice is left alone, with a red note under the header (click the note to close it). The save also stops if the file changes while it's being written.
+
+**Clicking a task's text** opens its `TODO.md` in a herdr-md viewer beside the focused pane, with the task's line marked. Another task in a file already open from the panel focuses that viewer.
 
 **Updates:** while Tasks shows, the known files are checked for edits every 5 seconds. Every 5 minutes, and on ↻, the root is searched for new or removed `TODO.md` files. Nothing runs while Tasks or the window is hidden.
 
@@ -67,7 +69,6 @@ The header names the folder shown, its open tasks, and in red how many are overd
 
 ## Limits
 
-- Read only: tasks are checked off in the file itself.
 - Lists on this computer only.
 
 ## Uninstall
