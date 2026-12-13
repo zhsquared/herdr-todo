@@ -5,7 +5,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { exec, readTextFile, theme, props, layout, window, checking, spaces, panes, focused, run } from "herdr";
 import { allTasks, buildTree, compareTasks, countTasks, isFolderVisible, isOpen, isTaskVisible, parseFile, shortDate, todayISO } from "./core.js";
 
-// Folder names skipped anywhere under the root, as find -name patterns.
+// Folder names skipped anywhere under the root, as find -name patterns; props.skip adds more.
 const SKIP = ["node_modules", "build", ".obsidian", ".trash", "*.repo"];
 const STAT_MS = 5000, SCAN_MS = 300000;
 const GLYPH = { TODO: "○", IN_PROGRESS: "◐", DONE: "✓", CANCELLED: "✕" };
@@ -138,7 +138,7 @@ export default class Tasks extends View {
     cx.spawn(async cx => {
       try {
         const p = props() ?? {};
-        const found = known ? await stamps(root, [...this.files.keys()]) : await findFiles(root, p.skip ?? SKIP, p.skipPaths ?? []);
+        const found = known ? await stamps(root, [...this.files.keys()]) : await findFiles(root, [...SKIP, ...(p.skip ?? [])], p.skipPaths ?? []);
         if (await this.read(root, found)) cx.notify();
         this.error = null;
       } catch (e) {

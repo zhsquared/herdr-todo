@@ -202,7 +202,8 @@
     "vscode:prepublish": "node esbuild.mjs --production",
     "package": "npm run typecheck && npm test && vsce package --allow-missing-repository --skip-license --no-rewrite-relative-links",
     "install-local": "npm run package && node scripts/install.mjs",
-    "uninstall-local": "node scripts/install.mjs --uninstall"
+    "uninstall-local": "node scripts/install.mjs --uninstall",
+    "install-herdr": "npm run build:herdr && node scripts/install-herdr.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",

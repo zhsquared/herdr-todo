@@ -1,1 +1,4 @@
-{ "place": "none" }
+{
+  "place": "none",
+  "palette": [{ "title": "Tasks", "command": "layout.toggle", "args": { "id": "tasks" }, "words": "todo checklist" }]
+}
