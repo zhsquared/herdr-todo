@@ -1,7 +1,8 @@
-// The Tasks panel: every TODO.md under props.root, as a folder tree or one sorted list.
+// The Tasks panel: every TODO.md under props.root, as a folder tree or one sorted list,
+// for the focused folder or for all of the root.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { exec, readTextFile, theme, props, layout, window, checking } from "herdr";
+import { exec, readTextFile, theme, props, layout, window, checking, spaces, panes, focused, run } from "herdr";
 import { allTasks, buildTree, compareTasks, countTasks, isFolderVisible, isOpen, isTaskVisible, parseFile, shortDate, todayISO } from "./core.js";
 
 // Folder names skipped anywhere under the root, as find -name patterns.
@@ -66,6 +67,9 @@ export default class Tasks extends View {
     this.tree = buildTree([]);
     this.open = new Set();
     this.view = load("view", "tree");
+    this.all = load("all", "0") === "1";
+    this.done = load("done", "0") === "1";
+    this.viewers = new Map();
     this.scannedAt = 0;
     if (checking()) return;
     this.scan(cx);
@@ -74,6 +78,44 @@ export default class Tasks extends View {
 
   root() {
     return props()?.root?.replace(/\/+$/, "") || null;
+  }
+
+  // The deepest listed folder holding the focused folder; the whole root for All,
+  // for a space on another machine, or for a folder outside the root.
+  scope() {
+    const root = this.root(), space = spaces().find(s => s.active), f = focused();
+    // As in the Files panel: a space's own folder is only where its new terminals start.
+    const pane = f?.pane ? panes().find(p => p.pane === f.pane) : null;
+    const folder = (pane?.cwd || f?.cwd || space?.folder || "").replace(/\/+$/, "");
+    if (this.all || !root || space?.machine || !folder) return this.tree;
+    if (folder !== root && !folder.startsWith(`${root}/`)) return this.tree;
+    let node = this.tree;
+    for (const part of folder.slice(root.length + 1).split("/").filter(Boolean)) {
+      const next = node.children.get(part);
+      if (!next) break;
+      node = next;
+    }
+    return node;
+  }
+
+  // Opens the task's file in a herdr-md viewer beside the focused pane, with its line marked.
+  // A file already open from here gets its viewer focused instead of a second one.
+  openTask(task, cx) {
+    const file = `${this.root()}/${task.file}`, line = `${task.line + 1}-${task.line + 1}`;
+    cx.spawn(async cx => {
+      // Without mdh the file still opens, just without the mark.
+      try { await exec("mdh", ["hl", file, "--lines", line]); } catch {}
+      const known = this.viewers.get(file);
+      if (known && panes().some(p => p.pane === known)) { run("pane.focus", { pane: known }); return; }
+      const before = new Set(panes().map(p => p.pane));
+      run("pane.split", { direction: "right", mod: "herdr-md", props: { file } });
+      // run returns nothing, so the new pane is the herdr-md one that wasn't there before.
+      for (let i = 0; i < 20; i++) {
+        await cx.sleep(50);
+        const added = panes().find(p => p.mod === "herdr-md" && !before.has(p.pane));
+        if (added) { this.viewers.set(file, added.pane); return; }
+      }
+    });
   }
 
   // Hidden panels and hidden windows don't poll.
@@ -137,7 +179,7 @@ export default class Tasks extends View {
     const meta = [where, task.priority === "normal" ? "" : task.priority, due,
       task.status === "DONE" && task.completion ? `done ${shortDate(task.completion, today)}` : ""].filter(Boolean).join(" · ");
     return h_flex().id(`task-${task.file}:${task.line}`).flex_none().pl(8 + depth * 18).pr(8).py(4).gap(7).items_start().rounded(7)
-      .hover(s => s.bg(t.hover))
+      .cursor_pointer().hover(s => s.bg(t.hover)).on_click((_e, cx) => this.openTask(task, cx))
       .child(div().w(12).flex_none().text_color(open ? t.muted : t.dim).child(GLYPH[task.status]))
       .child(v_flex().flex_1().min_w(0)
         .child(div().text_color(open ? t.foreground : t.dim).child(plain(task.text)))
@@ -175,19 +217,24 @@ export default class Tasks extends View {
 
   render(cx) {
     const t = theme(), today = todayISO(), bare = props()?.bare === true;
-    const o = { showCompleted: false, completedDays: 0, hideEmptyFolders: true, today };
-    const node = this.tree, c = countTasks(node, today);
+    const o = { showCompleted: this.done, completedDays: 0, hideEmptyFolders: true, today };
+    const node = this.scope(), c = countTasks(node, today);
     const rows = this.view === "list" ? this.listRows(node, o, t) : this.treeRows(node, 0, o, t, []);
     const empty = this.error || (!this.root() ? "No folder: give the layout block a root in its props"
-      : !this.loaded ? "Loading tasks…" : "No open tasks");
+      : !this.loaded ? "Loading tasks…" : this.done ? "No tasks" : "No open tasks");
+    const toggle = (key, value) => (_e, cx) => { this[key] = value; save(key, value ? "1" : "0"); cx.notify(); };
     return v_flex().id("todo").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
       .when(!bare, el => el.rounded(10).bg(t.background).border_1().border_color(t.border))
       .child(h_flex().h(bare ? 32 : 42).flex_none().px(14).gap(8).items_center()
         .when(bare, el => el.text_size(12.5))
         .when(!bare, el => el.border_b(1).border_color(t.border))
         .child((bare ? div().font_medium() : div().font_semibold()).child("Tasks"))
-        .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(c.overdue ? t.ansi1 : t.dim)
-          .child(this.loaded ? `${c.open} open${c.overdue ? ` · ${c.overdue} overdue` : ""}` : ""))
+        .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim)
+          .child(node.path ? node.name : this.root()?.split("/").pop() ?? ""))
+        .child(div().flex_none().text_size(12).text_color(c.overdue ? t.ansi1 : t.dim)
+          .child(this.loaded ? `${c.open}${c.overdue ? ` · ${c.overdue} overdue` : ""}` : ""))
+        .child(this.button("todo-all", "All", toggle("all", !this.all), t, this.all))
+        .child(this.button("todo-done", "Done", toggle("done", !this.done), t, this.done))
         .child(this.button("todo-view", this.view === "list" ? "Tree" : "List", (_e, cx) => {
           this.view = this.view === "list" ? "tree" : "list"; save("view", this.view); cx.notify();
         }, t))
