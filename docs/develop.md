@@ -16,7 +16,7 @@
 ## First time on a machine
 
 ```bash
-cd "004.Blueprint/Vault/Todo Application/extension.repo"
+cd "004.Blueprint/Workflow/Herdr/Todo Application/extension.repo"
 npm install
 ```
 
@@ -33,7 +33,7 @@ Run the terminal commands from the `extension/` folder. In VS Code, open that fo
 | Build once | `npm run build` | ⇧⌘B |
 | Rebuild on every save | `npm run watch` (leave it running) | — |
 | Try it on the sample vault | `code --extensionDevelopmentPath="$PWD" --disable-extensions --new-window test/fixtures/vault` | F5, then pick **Run: sample vault** |
-| Try it on the real vault | `code --extensionDevelopmentPath="$PWD" --disable-extensions --new-window ../../..` | F5, then pick **Run: Consciousness vault** |
+| Try it on the real vault | `code --extensionDevelopmentPath="$PWD" --disable-extensions --new-window ../../../../..` | F5, then pick **Run: Consciousness vault** |
 | Reload after a code change | Build, then close that window and run the same command again | ⇧⌘F5 |
 | Stop | Close the window | ⇧F5 |
 
