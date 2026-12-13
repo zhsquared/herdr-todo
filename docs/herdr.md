@@ -9,7 +9,7 @@
 Herdr must be running the first time, because the install copies Herdr's main layout and tab strip.
 
 ```bash
-cd "004.Blueprint/Vault/Todo Application/extension.repo"
+cd "004.Blueprint/Workflow/Herdr/Todo Application/extension.repo"
 npm install                    # once: the build tools
 npm run install-herdr -- --root /path/to/vault --skip-path Templates
 ```

@@ -16,7 +16,7 @@
 ## First time on a machine
 
 ```bash
-cd "004.Blueprint/Vault/Todo Application/extension.repo"
+cd "004.Blueprint/Workflow/Herdr/Todo Application/extension.repo"
 npm install
 ```
 
