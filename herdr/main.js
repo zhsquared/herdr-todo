@@ -19,14 +19,12 @@ function save(key, value) {
   try { localStorage.setItem(`todo.${key}`, value); } catch {}
 }
 
-function findNode(node, id) {
-  if (!node) return null;
-  if (node.id === id) return node;
-  for (const child of node.children ?? []) {
-    const found = findNode(child, id);
-    if (found) return found;
-  }
-  return null;
+// Whether the layout node with this id shows: nothing above it hidden, and it the chosen child of each stack above it.
+function showing(node, id) {
+  if (!node || node.hidden) return false;
+  if (node.id === id) return true;
+  const children = node.children ?? [], active = node.active ?? children[0]?.id;
+  return (node.type === "stack" ? children.filter(child => child.id === active) : children).some(child => showing(child, id));
 }
 
 // Each TODO.md under root with its change time, keyed by its root-relative path.
@@ -118,11 +116,11 @@ export default class Tasks extends View {
     });
   }
 
-  // Hidden panels and hidden windows don't poll.
+  // A hidden block or window doesn't poll; props.block names this copy's layout block.
   shown() {
     if (window()?.visible === false) return false;
-    const panel = props()?.panel;
-    return !panel || findNode(layout(), panel)?.hidden !== true;
+    const block = props()?.block;
+    return !block || showing(layout(), block);
   }
 
   tick(cx) {

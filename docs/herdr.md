@@ -1,12 +1,12 @@
 # The Herdr mod
 
-*The same lists in the [Herdr](https://herdr.dev) app, as a Tasks column beside the terminals. Back to [README](../README.md).*
+*The same lists in the [Herdr](https://herdr.dev) app, as a Tasks panel beside Files and Changes. Back to [README](../README.md).*
 
 ---
 
 ## Install
 
-Herdr must be running the first time, because the install copies Herdr's main layout.
+Herdr must be running the first time, because the install copies Herdr's main layout and tab strip.
 
 ```bash
 cd "004.Blueprint/Vault/Todo Application/extension.repo"
@@ -17,10 +17,11 @@ npm run install-herdr -- --root /path/to/vault --skip-path Templates
 What it does:
 
 1. Builds `herdr/core.js` from `src/core/`.
-2. Copies `herdr/main.js`, `core.js` and `mod.json` to `~/.config/herdr-app/mods/todo/`.
-3. The first time, clones Herdr's `main` layout to `my-main`, which Herdr switches to. Then it adds a hidden `tasks` column beside the Files and Changes panel. Run again, it only updates that column's options.
+2. Copies `herdr/main.js`, `core.js`, `mod.json` and `tasks.svg` to `~/.config/herdr-app/mods/todo/`.
+3. The first time, clones Herdr's `main` layout to `my-main`, which Herdr switches to, and Herdr's tab strip `sheet-tabs` to `my-sheet-tabs`, with four edits that add the Tasks button after Files and Changes.
+4. Adds Tasks to the side panel in `my-main`, beside Files and Changes, and points the layout at `my-sheet-tabs`. Run again, it only updates the Tasks block's options.
 
-Herdr replaces its own layouts on every start, so a column added to `main` would be lost. `my-main` is yours, and Herdr never updates it. To pick up a newer `main` after a Herdr update, delete `~/.config/herdr-app/layouts/my-main.json` and run the install again.
+Herdr replaces its own layouts and mods on every start, so changes go into copies: Herdr's guide makes them with `layout.clone` and `mod.clone`, as shared layouts on herdr.dev do. The copies are yours, and Herdr never updates them. To pick up newer ones after a Herdr update, delete `~/.config/herdr-app/layouts/my-main.json` and `~/.config/herdr-app/mods/my-sheet-tabs`, then run the install again. If Herdr's tab strip changed where the edits go, the install stops and names the line it couldn't find.
 
 ### Options
 
@@ -30,13 +31,16 @@ Herdr replaces its own layouts on every start, so a column added to `main` would
 | `--skip NAME` | A folder name skipped anywhere, as a `find -name` pattern. Always skipped: `node_modules`, `build`, `.obsidian`, `.trash`, `*.repo` |
 | `--skip-path PATH` | A folder skipped by its path from the root |
 
-Folders holding a `.git` are skipped too, as in the extension. A skipped folder is never entered, so nothing inside it is listed. The options are stored as the column's `props` in `my-main.json`.
+Folders holding a `.git` are skipped too, as in the extension. A skipped folder is never entered, so nothing inside it is listed. The options are stored as the Tasks block's `props` in `my-main.json`.
 
 ## Use
 
 | To | Keyboard or menu | Terminal |
 |---|---|---|
-| Show or hide the column | Ctrl+Shift+P, then **Tasks** | `herdr-app do layout.toggle '{"id":"tasks"}'` |
+| Show Tasks | The **Tasks** button at the top right, after Files and Changes | `herdr-app do layout.select '{"stack":"panel-body","child":"todo"}'`, then `herdr-app do layout.show '{"id":"panel"}'` |
+| Hide it | The **Tasks** button again | `herdr-app do layout.hide '{"id":"panel"}'` |
+
+Tasks, Files and Changes share the side panel, one at a time, and each space remembers which was open.
 
 | Header button | What it does |
 |---|---|
@@ -51,9 +55,9 @@ The header names the folder shown, its open tasks, and in red how many are overd
 
 **A task's row:** its status (○ to do, ◐ in progress, ✓ done, ✕ cancelled) and its text, with Markdown links shown as their text. Under it: the folder (in the list), the priority, the due date (red when overdue, yellow when due today) and the done date. The order is the extension's ([usage.md](usage.md), "The sidebar").
 
-**Clicking a row** opens its `TODO.md` in a herdr-md viewer beside the focused pane, with the task's line marked. Another task in a file already open from the column focuses that viewer.
+**Clicking a row** opens its `TODO.md` in a herdr-md viewer beside the focused pane, with the task's line marked. Another task in a file already open from the panel focuses that viewer.
 
-**Updates:** while the column shows, the known files are checked for edits every 5 seconds. Every 5 minutes, and on ↻, the root is searched for new or removed `TODO.md` files. Nothing runs while the column or the window is hidden.
+**Updates:** while Tasks shows, the known files are checked for edits every 5 seconds. Every 5 minutes, and on ↻, the root is searched for new or removed `TODO.md` files. Nothing runs while Tasks or the window is hidden.
 
 ## Needs
 
@@ -70,11 +74,11 @@ The header names the folder shown, its open tasks, and in red how many are overd
 
 ```bash
 herdr-app do layout.switch '{"name":"main"}'
-rm -r ~/.config/herdr-app/mods/todo ~/.config/herdr-app/layouts/my-main.json
+rm -r ~/.config/herdr-app/mods/todo ~/.config/herdr-app/mods/my-sheet-tabs ~/.config/herdr-app/layouts/my-main.json
 ```
 
 ## How it's built
 
 - `herdr/core.ts` re-exports `src/core/`. `npm run build:herdr` bundles it into `herdr/core.js`, an ES module that git ignores, so the mod parses, rolls up and sorts tasks exactly as the extension does.
-- `herdr/main.js` is the column, in plain JavaScript on Herdr's gpui-kit, as Herdr's own mods are written. Herdr's guide to mods is `~/.config/herdr-app/AGENTS.md`.
+- `herdr/main.js` is the panel and `herdr/tasks.svg` its button's icon. `main.js` is written in plain JavaScript on Herdr's gpui-kit, as Herdr's own mods are written. Herdr's guide to mods is `~/.config/herdr-app/AGENTS.md`.
 - `herdr-app check ~/.config/herdr-app/mods/todo` loads and renders the installed mod.
