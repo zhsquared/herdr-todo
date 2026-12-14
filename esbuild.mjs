@@ -1,5 +1,6 @@
-// Bundles the extension into dist/, the unit tests into out/test/ (--tests),
-// or the core into herdr/core.js for the Herdr mod (--herdr).
+// Bundles the extension into dist/, the unit tests into out/test/ (--tests), the core into
+// herdr/core.js for the Herdr mod (--herdr), or the Tasks view's data command into nvim/core.js
+// for NeoVim (--nvim).
 import * as esbuild from 'esbuild';
 import { readdirSync } from 'node:fs';
 
@@ -7,6 +8,7 @@ const watch = process.argv.includes('--watch');
 const tests = process.argv.includes('--tests');
 const production = process.argv.includes('--production');
 const herdr = process.argv.includes('--herdr');
+const nvim = process.argv.includes('--nvim');
 
 const common = {
   bundle: true,
@@ -23,6 +25,15 @@ if (tests) {
     ...common,
     entryPoints: readdirSync('test').filter(f => f.endsWith('.test.ts')).map(f => `test/${f}`),
     outdir: 'out/test',
+  });
+} else if (nvim) {
+  // NeoVim runs the view's data command with Node; apt on Ubuntu 24.04 has Node 18.
+  await esbuild.build({
+    ...common,
+    entryPoints: ['nvim/cli.ts'],
+    outfile: 'nvim/core.js',
+    target: 'node18',
+    sourcemap: false,
   });
 } else if (herdr) {
   // Herdr loads mods as plain ES modules, with no Node or vscode module around them.

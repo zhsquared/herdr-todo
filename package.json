@@ -197,6 +197,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "build:herdr": "node esbuild.mjs --herdr",
+    "build:nvim": "node esbuild.mjs --nvim",
     "typecheck": "tsc -p .",
     "test": "node esbuild.mjs --tests && node --test \"out/test/*.test.js\"",
     "vscode:prepublish": "node esbuild.mjs --production",
