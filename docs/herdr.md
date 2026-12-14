@@ -57,7 +57,7 @@ The header names the folder shown, its open tasks, and in red how many are overd
 
 **Clicking a task's mark** (○ ◐ ✓ ✕) checks it off with today's completion date, or reopens a done or cancelled task, as the extension's checkbox does. Only that line changes, and only if it still reads as the panel shows it: a line that moved is found again by its text, and one that changed or appears twice is left alone, with a red note under the header (click the note to close it). The save also stops if the file changes while it's being written.
 
-**Clicking a task's text** opens its `TODO.md` in a herdr-md viewer beside the focused pane, with the task's line marked. Another task in a file already open from the panel focuses that viewer.
+**Clicking a task's text** opens its `TODO.md` in the tab's NeoVim with the cursor on the task's line. That's the NeoVim the Files panel opens files in, through its socket `$XDG_RUNTIME_DIR/nvim-herdr-<tab>.sock`; with none open, a new one starts beside the focused pane. Unsaved changes in it are kept. In a terminal: `nvim +<line> <file>`.
 
 **Updates:** while Tasks shows, the known files are checked for edits every 5 seconds. Every 5 minutes, and on ↻, the root is searched for new or removed `TODO.md` files. Nothing runs while Tasks or the window is hidden.
 
@@ -65,7 +65,7 @@ The header names the folder shown, its open tasks, and in red how many are overd
 
 - The Herdr app, tested on 0.1.21 on Linux.
 - GNU `find` (it uses `-printf`).
-- For opening tasks: the [herdr-md](https://github.com/ryanthedev/herdr-md) mod, and its `mdh` command on the PATH for the line mark.
+- For opening tasks: NeoVim (`nvim`) on the PATH.
 
 ## Limits
 
