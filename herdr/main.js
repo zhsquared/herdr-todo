@@ -9,6 +9,8 @@ import { allTasks, buildTree, compareTasks, countTasks, isFolderVisible, isOpen,
 const SKIP = ["node_modules", "build", ".obsidian", ".trash", "*.repo"];
 const STAT_MS = 5000, SCAN_MS = 300000;
 const GLYPH = { TODO: "○", IN_PROGRESS: "◐", DONE: "✓", CANCELLED: "✕" };
+// $XDG_RUNTIME_DIR, read once: NeoVim's sockets go there, inside the 108-character limit on a socket's path.
+let runtime = null;
 // Markdown links show as their text.
 const plain = text => text.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
 
@@ -67,7 +69,6 @@ export default class Tasks extends View {
     this.view = load("view", "tree");
     this.all = load("all", "0") === "1";
     this.done = load("done", "0") === "1";
-    this.viewers = new Map();
     this.scannedAt = 0;
     if (checking()) return;
     this.scan(cx);
@@ -96,22 +97,38 @@ export default class Tasks extends View {
     return node;
   }
 
-  // Opens the task's file in a herdr-md viewer beside the focused pane, with its line marked.
-  // A file already open from here gets its viewer focused instead of a second one.
+  // Opens the task's file at its line in the tab's NeoVim, through the socket the Files panel opens
+  // files with, or in a new NeoVim beside the focused pane.
   openTask(task, cx) {
-    const file = `${this.root()}/${task.file}`, line = `${task.line + 1}-${task.line + 1}`;
+    const file = `${this.root()}/${task.file}`, line = task.line + 1, tab = focused()?.tab;
+    if (!tab) return;
     cx.spawn(async cx => {
-      // Without mdh the file still opens, just without the mark.
-      try { await exec("mdh", ["hl", file, "--lines", line]); } catch {}
-      const known = this.viewers.get(file);
-      if (known && panes().some(p => p.pane === known)) { run("pane.focus", { pane: known }); return; }
+      runtime ??= (await exec("sh", ["-c", 'printf %s "${XDG_RUNTIME_DIR:-/tmp}"']).catch(() => null))?.stdout || "/tmp";
+      const socket = `${runtime}/nvim-herdr-${tab}.sock`;
+      // drop, unlike edit, also works while the file or the current buffer has unsaved changes.
+      // --remote-expr fails when nothing listens; its answer is the NeoVim's terminal, to focus.
+      const name = file.replace(/'/g, "''");
+      const expr = `execute('drop ' .. fnameescape('${name}') .. ' | call cursor(${line}, 1) | normal! zz') .. $HC_TERMINAL_ID`;
+      const r = await exec("nvim", ["--server", socket, "--remote-expr", expr], { timeout: 5000 }).catch(() => null);
+      if (r?.code === 0) {
+        const terminal = r.stdout.trim();
+        if (terminal) run("pane.focus", { terminal });
+        return;
+      }
+      // A socket left by a NeoVim that didn't exit cleanly would stop the new one from listening.
+      await exec("rm", ["-f", socket]).catch(() => null);
       const before = new Set(panes().map(p => p.pane));
-      run("pane.split", { direction: "right", mod: "herdr-md", props: { file } });
-      // run returns nothing, so the new pane is the herdr-md one that wasn't there before.
+      run("pane.split", { direction: "right", argv: ["nvim", "--listen", socket, `+${line}`, file] });
+      // A split's terminal keeps its first size until the layout next changes, so NeoVim would draw
+      // for the wrong size; moving the pane's border 1 px and back sends the real one.
       for (let i = 0; i < 20; i++) {
         await cx.sleep(50);
-        const added = panes().find(p => p.mod === "herdr-md" && !before.has(p.pane));
-        if (added) { this.viewers.set(file, added.pane); return; }
+        const added = panes().find(p => p.terminal && !before.has(p.pane));
+        if (added) {
+          run("pane.resize", { pane: added.pane, direction: "left", px: 1 });
+          run("pane.resize", { pane: added.pane, direction: "right", px: 1 });
+          return;
+        }
       }
     });
   }
