@@ -258,6 +258,79 @@ local function toggle(key)
   end
 end
 
+-- Checks the task off with today's date, or reopens it, through the core: in its buffer when
+-- NeoVim holds it with unsaved changes (the change then waits for a save there), else in its file.
+local function set_done(picker, item)
+  local task = item and item.task
+  if not task then
+    return
+  end
+  local path = state.data.root .. "/" .. task.file
+  local req = { file = path, line = task.line, raw = task.raw, done = task.open }
+  local buf = vim.fn.bufnr(path)
+  local lines
+  if buf ~= -1 and vim.bo[buf].modified then
+    lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+    req.text = table.concat(lines, "\n")
+  end
+  local cmd = { "node", PLUGIN .. "/core.js", "done" }
+  local ok, err = pcall(vim.system, cmd, { stdin = vim.json.encode(req), text = true }, function(r)
+    vim.schedule(function()
+      local decoded, res = pcall(vim.json.decode, r.stdout or "")
+      if not decoded or type(res) ~= "table" or res.error then
+        local msg = decoded and type(res) == "table" and res.error or vim.trim(r.stderr or "")
+        return notify("not saved: " .. (msg ~= "" and msg or "core.js failed"))
+      end
+      if res.text then
+        -- Only the task's line changed, so only that line is set, keeping the buffer's undo and marks.
+        for i, line in ipairs(vim.split(res.text, "\n", { plain = true })) do
+          if lines[i] ~= line then
+            vim.api.nvim_buf_set_lines(buf, i - 1, i, false, { line })
+            break
+          end
+        end
+      elseif buf ~= -1 then
+        vim.cmd.checktime(buf)
+      end
+      -- Shown at once; reading the lists again then places it in the sort order, or hides it.
+      task.open = not task.open
+      task.glyph = task.open and "○" or "✓"
+      refresh(picker)
+      load(function()
+        refresh(picker)
+      end)
+    end)
+  end)
+  if not ok then
+    notify("Node didn't start: " .. tostring(err))
+  end
+end
+
+-- A click on a task's mark checks it off or reopens it. The click's row is read from the mouse,
+-- since the list's cursor follows a click only after this runs.
+local function click(picker)
+  local pos = vim.fn.getmousepos()
+  if pos.winid ~= picker.list.win.win then
+    return
+  end
+  local item = picker.list:get(picker.list:row2idx(pos.winrow))
+  if not (item and item.task) then
+    return
+  end
+  local text = vim.api.nvim_buf_get_lines(picker.list.win.buf, pos.line - 1, pos.line, false)[1] or ""
+  local at = text:find(item.task.glyph, 1, true)
+  if not (at and pos.column >= at and pos.column < at + #item.task.glyph) then
+    return
+  end
+  -- A double-click's second click on the same mark would undo the first.
+  local key, now = item.task.file .. ":" .. item.task.line, vim.uv.now()
+  if state.clicked and state.clicked.key == key and now - state.clicked.at < 500 then
+    return
+  end
+  state.clicked = { key = key, at = now }
+  set_done(picker, item)
+end
+
 --- Opens the view for a folder (NeoVim's folder by default), or focuses it.
 ---@param folder? string
 function M.open(folder)
@@ -300,6 +373,10 @@ function M.open(folder)
           refresh(picker)
         end)
       end,
+      todo_check = function(picker, item)
+        set_done(picker, item)
+      end,
+      todo_click = click,
     },
     win = {
       list = {
@@ -309,6 +386,8 @@ function M.open(folder)
           ["h"] = "todo_done",
           ["R"] = "todo_reload",
           ["P"] = "toggle_preview",
+          ["x"] = "todo_check",
+          ["<LeftRelease>"] = "todo_click",
         },
       },
     },
