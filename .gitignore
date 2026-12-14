@@ -3,3 +3,4 @@ dist/
 out/
 *.vsix
 herdr/core.js
+nvim/core.js

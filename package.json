@@ -197,13 +197,15 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "build:herdr": "node esbuild.mjs --herdr",
+    "build:nvim": "node esbuild.mjs --nvim",
     "typecheck": "tsc -p .",
     "test": "node esbuild.mjs --tests && node --test \"out/test/*.test.js\"",
     "vscode:prepublish": "node esbuild.mjs --production",
     "package": "npm run typecheck && npm test && vsce package --allow-missing-repository --skip-license --no-rewrite-relative-links",
     "install-local": "npm run package && node scripts/install.mjs",
     "uninstall-local": "node scripts/install.mjs --uninstall",
-    "install-herdr": "npm run build:herdr && node scripts/install-herdr.mjs"
+    "install-herdr": "npm run build:herdr && node scripts/install-herdr.mjs",
+    "install-nvim": "npm run build:nvim && node scripts/install-nvim.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.4",
