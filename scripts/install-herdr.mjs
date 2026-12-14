@@ -3,13 +3,11 @@
 // main and my-sheet-tabs from sheet-tabs, the tab strip that draws the panel buttons.
 //
 //   node scripts/install-herdr.mjs --root DIR [--skip NAME]... [--skip-path PATH]...
-//
-// --skip: a folder name skipped anywhere under DIR (a find -name pattern).
-// --skip-path: a folder skipped by its path from DIR.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
+import { parseArgs } from './args.mjs';
 
 const HERDR = join(homedir(), '.config', 'herdr-app');
 const LAYOUT = 'my-main';
@@ -27,20 +25,6 @@ const TAB_EDITS = [
     '.when(panelIcons && enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))\n' +
     '        .when(panelIcons && enabled.includes("todo"), el => el.child(panelButton("todo", "Tasks", "mods/todo/tasks.svg")))'],
 ];
-
-function parseArgs(argv) {
-  const out = { root: null, skip: [], skipPaths: [] };
-  for (let i = 0; i < argv.length; i += 2) {
-    const [flag, value] = [argv[i], argv[i + 1]];
-    if (value === undefined) throw new Error(`${flag} needs a value`);
-    if (flag === '--root') out.root = resolve(value);
-    else if (flag === '--skip') out.skip.push(value);
-    else if (flag === '--skip-path') out.skipPaths.push(value.replace(/^\/+|\/+$/g, ''));
-    else throw new Error(`unknown option ${flag}`);
-  }
-  if (!out.root) throw new Error('--root is required');
-  return out;
-}
 
 function* nodes(node) {
   if (!node || typeof node !== 'object') return;
