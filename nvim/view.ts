@@ -15,6 +15,8 @@ export interface ViewTask {
   folder: string;
   /** 0-based. */
   line: number;
+  /** The exact line, which a check-off finds again before it writes. */
+  raw: string;
   glyph: string;
   open: boolean;
   text: string;
@@ -68,6 +70,7 @@ function viewTask(task: Task, rank: number, today: string, options: [ViewOptions
     file: task.file,
     folder: task.folder,
     line: task.line,
+    raw: task.raw,
     glyph: GLYPH[task.status],
     open,
     text: plain(task.text),
