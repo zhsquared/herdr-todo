@@ -1,13 +1,15 @@
-// Prints the Tasks view's data (view.ts) as JSON for NeoVim: every TODO.md under the root, minus the
-// skipped folders and the folders holding a .git, with each file's change time.
+// The Tasks view's commands for NeoVim, as JSON.
 //
-//   node nvim/core.js CONFIG
-//
-// CONFIG is the JSON that `npm run install-nvim` writes: { root, skip, skipPaths }.
+//   node nvim/core.js CONFIG   the view's data (view.ts): every TODO.md under the root, minus the
+//                              skipped folders and the folders holding a .git, with each file's
+//                              change time. CONFIG is what `npm run install-nvim` writes:
+//                              { root, skip, skipPaths }.
+//   node nvim/core.js done     checks a task off with today's date, or reopens it; the request is
+//                              JSON on stdin: { file, line, raw, done, text? }.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { todayISO } from '../src/core/dates';
-import { parseFile } from '../src/core/task';
+import { parseFile, textWithDone } from '../src/core/task';
 import { view } from './view';
 
 // Folder names skipped anywhere under the root, as find -name patterns; the config's skip adds more.
@@ -46,7 +48,35 @@ function stamp(path: string): string {
   return `${ns / 1_000_000_000n}.${ns % 1_000_000_000n}`;
 }
 
+interface DoneRequest {
+  file: string;
+  line: number;
+  raw: string;
+  done: boolean;
+  /** The file's text in NeoVim, when it has unsaved changes there; the answer is the new text. */
+  text?: string;
+}
+
+/** As the Herdr panel does: only the task's line changes, and only while it reads as it did. */
+function done(): void {
+  const req = JSON.parse(readFileSync(0, 'utf8')) as DoneRequest;
+  const apply = (text: string) => textWithDone(text, req, req.done, req.done ? todayISO() : undefined);
+  if (req.text !== undefined) {
+    const text = apply(req.text);
+    if (text === undefined) throw new Error('its line changed in the buffer');
+    process.stdout.write(JSON.stringify({ text }));
+    return;
+  }
+  const before = readFileSync(req.file, 'utf8');
+  const after = apply(before);
+  if (after === undefined) throw new Error('its line changed in the file');
+  if (readFileSync(req.file, 'utf8') !== before) throw new Error('the file changed while it was saved');
+  writeFileSync(req.file, after);
+  process.stdout.write(JSON.stringify({ written: true }));
+}
+
 function main(): void {
+  if (process.argv[2] === 'done') return done();
   const config = JSON.parse(readFileSync(process.argv[2], 'utf8')) as Config;
   const root = config.root.replace(/\/+$/, '');
   const stamps: Record<string, string> = {};

@@ -48,4 +48,5 @@ test('tasks carry their marks, glyphs and ranks', () => {
   assert.equal(read.meta, 'Jan 5, 2027');
   assert.deepEqual(v.tasks.map(task => task.rank), [0, 1, 3, 2]);
   assert.deepEqual([read.file, read.folder, read.line], ['TODO.md', '', 3]);
+  assert.equal(late.raw, '- [ ] late [priority:: high] [due:: 2026-09-01]');
 });
